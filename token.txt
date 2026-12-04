@@ -1,0 +1,8 @@
+1|nLBYpxe7AG8UG4rS24jdFmJJSoh5stNH8A2Sf87ebcdc4b0a
+
+$baseUrl = "http://127.0.0.1:8000/api/v1/interne/administration"
+
+$headers = @{
+    Authorization = "1|nLBYpxe7AG8UG4rS24jdFmJJSoh5stNH8A2Sf87ebcdc4b0a"
+    Accept = "application/json"
+}

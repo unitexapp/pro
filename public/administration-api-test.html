@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Administration — console de test</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #172033;
+            background: #f5f7fb;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            --muted: #68758a;
+            --line: #e4e9f1;
+            --blue: #315ee8;
+            --blue-dark: #244bc4;
+            --surface: #fff;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { min-width: 320px; min-height: 100vh; margin: 0; }
+        button, input, select, textarea { font: inherit; }
+        button { cursor: pointer; }
+        .layout { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+        aside { display: flex; flex-direction: column; padding: 26px 16px; border-right: 1px solid var(--line); background: var(--surface); }
+        .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 28px; font-size: 15px; font-weight: 750; letter-spacing: -.02em; }
+        .brand-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; background: #eaf0ff; color: var(--blue); font-size: 20px; }
+        .nav-label { padding: 8px 12px; color: #98a2b3; font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+        .nav { display: grid; gap: 4px; }
+        .nav button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 8px; background: transparent; color: #647087; text-align: left; font-size: 13px; font-weight: 600; }
+        .nav button:hover { background: #f5f7fb; color: #172033; }
+        .nav button.active { background: #edf2ff; color: var(--blue); }
+        .nav-icon { width: 18px; text-align: center; font-size: 16px; }
+        .sidebar-note { margin-top: auto; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfe; color: var(--muted); font-size: 11px; line-height: 1.6; }
+        .sidebar-note strong { display: block; margin-bottom: 4px; color: #344054; font-size: 12px; }
+        main { min-width: 0; padding: 28px clamp(18px, 4vw, 52px) 48px; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1180px; margin: 0 auto 34px; }
+        .eyebrow { margin: 0 0 5px; color: var(--muted); font-size: 12px; }
+        h1 { margin: 0; font-size: clamp(22px, 3vw, 28px); letter-spacing: -.04em; }
+        .auth-panel { display: grid; justify-items: end; gap: 8px; }
+        .login-form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+        .login-form input { width: 170px; min-width: 0; padding: 8px 10px; border: 1px solid #dce2eb; border-radius: 8px; font-size: 12px; }
+        .auth-links { color: var(--muted); font-size: 11px; }
+        .auth-links a { color: var(--blue); text-decoration: none; }
+        .auth-links a:hover { text-decoration: underline; }
+        .token-control { display: flex; align-items: center; gap: 9px; }
+        .token-control input { width: clamp(150px, 22vw, 245px); padding: 10px 12px; border: 1px solid #dce2eb; border-radius: 8px; outline: 0; }
+        .token-control input:focus, input:focus, select:focus, textarea:focus { border-color: #90a8fa; box-shadow: 0 0 0 3px #315ee81b; outline: 0; }
+        .token-state { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 11px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+        .dot.ready { background: #16a36a; }
+        .content { max-width: 1180px; margin: auto; }
+        .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 20px; }
+        .section-head p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+        .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 8px 13px; border: 1px solid #dfe5ee; border-radius: 8px; background: white; color: #344054; font-size: 12px; font-weight: 650; }
+        .button:hover { border-color: #bac6d8; background: #fafbfe; }
+        .button.primary { border-color: var(--blue); background: var(--blue); color: white; }
+        .button.primary:hover { background: var(--blue-dark); }
+        .button.danger { color: #c0393a; }
+        .button.small { min-height: 30px; padding: 5px 9px; font-size: 11px; }
+        .button:disabled { opacity: .55; cursor: wait; }
+        .card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 2px 6px #16234206; }
+        .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+        .search { width: min(100%, 340px); padding: 9px 11px; border: 1px solid #e0e5ed; border-radius: 7px; outline: 0; font-size: 12px; }
+        .hint { color: var(--muted); font-size: 11px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { padding: 11px 16px; background: #fafbfc; color: #758096; font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+        td { padding: 13px 16px; border-top: 1px solid #edf0f5; color: #465166; font-size: 12px; vertical-align: middle; }
+        td strong { color: #202b3e; font-weight: 650; }
+        .row-actions { display: flex; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+        .badge { display: inline-flex; padding: 4px 8px; border-radius: 99px; background: #f0f3f8; color: #667085; font-size: 10px; font-weight: 650; }
+        .badge.success { background: #e9f7ef; color: #178451; }
+        .badge.blue { background: #edf2ff; color: #315ee8; }
+        .empty { padding: 45px 20px; color: var(--muted); text-align: center; font-size: 13px; }
+        .empty strong { display: block; margin-bottom: 6px; color: #344054; font-size: 14px; }
+        .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+        .settings-grid { display: grid; gap: 10px; padding: 16px; }
+        .setting-row { display: grid; grid-template-columns: minmax(140px, .7fr) minmax(160px, 1.5fr) minmax(220px, 2fr) auto; align-items: center; gap: 14px; padding: 13px; border: 1px solid #edf0f5; border-radius: 9px; }
+        .setting-row code { color: #344054; font-size: 12px; }
+        .setting-row p { margin: 0; color: var(--muted); font-size: 11px; }
+        .setting-row textarea { min-height: 40px; resize: vertical; }
+        .request-status { display: flex; align-items: center; gap: 9px; min-height: 42px; margin: 0 0 14px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--muted); font-size: 12px; }
+        .request-status.error { border-color: #f3c5c5; background: #fff7f7; color: #b42318; }
+        .request-status.ok { border-color: #b7e3cb; background: #f5fcf8; color: #16794b; }
+        details.debug { margin-top: 14px; border: 1px solid var(--line); border-radius: 9px; background: white; }
+        details.debug summary { padding: 12px 14px; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 650; }
+        details.debug pre { overflow: auto; max-height: 340px; margin: 0; padding: 14px; border-top: 1px solid var(--line); background: #111827; color: #dce6f7; font: 11px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+        dialog { width: min(520px, calc(100vw - 28px)); max-height: min(85vh, 760px); padding: 0; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 24px 80px #10182838; }
+        dialog::backdrop { background: #14213b70; backdrop-filter: blur(2px); }
+        .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 19px 21px 14px; border-bottom: 1px solid var(--line); }
+        .dialog-head h2 { margin: 0; font-size: 17px; }
+        .dialog-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+        .dialog-body { display: grid; gap: 14px; padding: 19px 21px; }
+        .field { display: grid; gap: 6px; }
+        .field label { color: #475467; font-size: 11px; font-weight: 650; }
+        .field input, .field select, .field textarea { width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid #dce2eb; border-radius: 7px; background: white; font-size: 12px; }
+        .field textarea { min-height: 95px; font-family: ui-monospace, monospace; }
+        .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 21px; border-top: 1px solid var(--line); background: #fafbfc; }
+        .permission-list { display: grid; max-height: 340px; gap: 7px; overflow: auto; }
+        .permission-option { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid #edf0f5; border-radius: 7px; font: 11px ui-monospace, monospace; }
+        .permission-option input { accent-color: var(--blue); }
+        .mobile-brand { display: none; }
+        @media (max-width: 850px) {
+            .layout { grid-template-columns: 1fr; }
+            aside { position: sticky; z-index: 2; top: 0; flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+            .brand { padding: 0; }
+            .brand-icon { width: 34px; height: 34px; }
+            .nav-label, .sidebar-note { display: none; }
+            .nav { display: flex; flex: 1; justify-content: flex-end; gap: 3px; }
+            .nav button { justify-content: center; padding: 9px; font-size: 0; }
+            .nav-icon { width: auto; font-size: 17px; }
+            main { padding-top: 22px; }
+            .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 26px; }
+        }
+        @media (max-width: 600px) {
+            aside { flex-wrap: wrap; }
+            .brand { width: 100%; }
+            .nav { width: 100%; justify-content: space-between; }
+            .nav button { flex: 1; }
+            main { padding: 18px 13px 32px; }
+            .section-head { align-items: flex-start; flex-direction: column; }
+            .token-control { width: 100%; }
+            .token-control input { flex: 1; min-width: 0; }
+            .auth-panel { width: 100%; justify-items: stretch; }
+            .login-form { justify-content: flex-start; }
+            .login-form input { flex: 1; width: auto; }
+            .setting-row { grid-template-columns: 1fr; gap: 8px; }
+            .setting-row .button { justify-self: start; }
+            .toolbar { align-items: stretch; flex-direction: column; }
+            .search { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside>
+        <div class="brand"><span class="brand-icon" aria-hidden="true">⌘</span><span>Admin Console</span></div>
+        <div class="nav-label">Gestion</div>
+        <nav class="nav" aria-label="Sections d’administration">
+            <button type="button" class="active" data-section="users"><span class="nav-icon" aria-hidden="true">♙</span>Utilisateurs</button>
+            <button type="button" data-section="groups"><span class="nav-icon" aria-hidden="true">♧</span>Groupes</button>
+            <button type="button" data-section="permissions"><span class="nav-icon" aria-hidden="true">⌑</span>Permissions</button>
+            <button type="button" data-section="settings"><span class="nav-icon" aria-hidden="true">⚙</span>Paramètres</button>
+        </nav>
+        <div class="sidebar-note"><strong>Console de test API</strong>Les actions sont envoyées à l’API réelle. Utilisez un compte et un jeton de développement.</div>
+    </aside>
+
+    <main>
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">API Administration <span aria-hidden="true">/</span> <span id="breadcrumb">Utilisateurs</span></p>
+                <h1 id="page-title">Utilisateurs</h1>
+            </div>
+            <div class="auth-panel">
+                <form id="login-form" class="login-form">
+                    <input id="login-email" type="email" autocomplete="username" required aria-label="E-mail de connexion" placeholder="E-mail">
+                    <input id="login-password" type="password" autocomplete="current-password" required aria-label="Mot de passe" placeholder="Mot de passe">
+                    <button id="login-submit" class="button primary" type="submit">Se connecter</button>
+                    <button id="logout-button" class="button" type="button" hidden>Se déconnecter</button>
+                </form>
+                <span class="auth-links"><a href="/password-forgot.html">Mot de passe oublié ?</a></span>
+                <div class="token-control">
+                    <input id="token" type="password" autocomplete="off" spellcheck="false" aria-label="Jeton Sanctum" placeholder="Jeton Sanctum (Bearer)">
+                    <span class="token-state"><span id="token-dot" class="dot"></span><span id="token-label">Jeton requis</span></span>
+                </div>
+                <span id="auth-feedback" class="hint">Le jeton de connexion reste en mémoire jusqu’au rechargement.</span>
+            </div>
+        </header>
+
+        <div class="content">
+            <div id="request-status" class="request-status" role="status" aria-live="polite">
+                <span aria-hidden="true">●</span><span id="status-text">Saisissez un jeton Sanctum pour charger les données.</span>
+            </div>
+            <section id="section-content" aria-live="polite"></section>
+            <details class="debug">
+                <summary>Dernière réponse API</summary>
+                <pre id="debug-output">Aucune requête envoyée.</pre>
+            </details>
+        </div>
+    </main>
+</div>
+
+<dialog id="editor">
+    <form id="editor-form">
+        <div class="dialog-head">
+            <div><h2 id="editor-title"></h2><p id="editor-description"></p></div>
+            <button class="button small" type="button" data-close-editor aria-label="Fermer">✕</button>
+        </div>
+        <div id="editor-fields" class="dialog-body"></div>
+        <div class="dialog-foot">
+            <button class="button" type="button" data-close-editor>Annuler</button>
+            <button id="editor-submit" class="button primary" type="submit">Enregistrer</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    const api = '/api/v1/interne/administration';
+    const authApi = '/api/v1/auth';
+    const labels = { users: 'Utilisateurs', groups: 'Groupes', permissions: 'Permissions', settings: 'Paramètres' };
+    const state = { section: 'users', users: [], groups: [], permissions: [], settings: [], lastResponse: null, userSearch: '', userFilter: '', pages: { users: 1, groups: 1, permissions: 1 } };
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const content = $('#section-content');
+    const dialog = $('#editor');
+
+    function setStatus(message, kind = '') {
+        const status = $('#request-status');
+        status.className = `request-status ${kind}`;
+        $('#status-text').textContent = message;
+    }
+
+    function setTokenState() {
+        const hasToken = Boolean($('#token').value.trim());
+        $('#token-dot').classList.toggle('ready', hasToken);
+        $('#token-label').textContent = hasToken ? 'Jeton renseigné' : 'Jeton requis';
+        $('#logout-button').hidden = !hasToken;
+    }
+
+    async function request(path, method = 'GET', body = null, base = api) {
+        const token = $('#token').value.trim();
+        if (!token) {
+            const message = 'Saisissez votre jeton Sanctum avant de continuer.';
+            setStatus(message, 'error');
+            throw new Error(message);
+        }
+
+        const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
+        const options = { method, headers };
+        if (body !== null) {
+            headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body);
+        }
+
+        setStatus(`${method} ${base}${path} — requête en cours…`);
+        try {
+            const response = await fetch(`${base}${path}`, options);
+            const text = await response.text();
+            let data;
+            try {
+                data = text ? JSON.parse(text) : null;
+            } catch {
+                data = text;
+            }
+            state.lastResponse = { status: response.status, statusText: response.statusText, data };
+            $('#debug-output').textContent = JSON.stringify(state.lastResponse, null, 2);
+
+            if (!response.ok) {
+                const message = data && typeof data === 'object'
+                    ? [data.message, ...Object.values(data.errors || {}).flat()].filter(Boolean).join(' — ')
+                    : String(data || response.statusText);
+                throw new Error(`${response.status} ${response.statusText}${message ? ` : ${message}` : ''}`);
+            }
+
+            setStatus(`${response.status} ${response.statusText} — requête réussie.`, 'ok');
+            return data;
+        } catch (error) {
+            setStatus(error.message || 'Erreur réseau lors de la requête.', 'error');
+            if (!state.lastResponse || !state.lastResponse.status) {
+                state.lastResponse = { error: error.message };
+                $('#debug-output').textContent = JSON.stringify(state.lastResponse, null, 2);
+            }
+            throw error;
+        }
+    }
+
+    function unwrapList(result) {
+        if (Array.isArray(result)) return result;
+        return Array.isArray(result && result.data) ? result.data : [];
+    }
+
+    function el(tag, text, className) {
+        const node = document.createElement(tag);
+        if (text !== undefined && text !== null) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+    }
+
+    function button(text, action, className = 'button small') {
+        const control = el('button', text, className);
+        control.type = 'button';
+        control.dataset.action = action;
+        return control;
+    }
+
+    function tableCard(columns, rows, emptyMessage) {
+        const card = el('div', undefined, 'card');
+        const wrap = el('div', undefined, 'table-wrap');
+        const table = el('table');
+        const head = el('thead');
+        const headerRow = el('tr');
+        columns.forEach((column) => headerRow.append(el('th', column)));
+        head.append(headerRow);
+        const body = el('tbody');
+        rows.forEach((cells) => {
+            const row = el('tr');
+            cells.forEach((cell) => {
+                const td = el('td');
+                if (cell instanceof Node) td.append(cell);
+                else td.textContent = cell === undefined || cell === null || cell === '' ? '—' : String(cell);
+                row.append(td);
+            });
+            body.append(row);
+        });
+        table.append(head, body);
+        wrap.append(table);
+        card.append(wrap);
+        if (!rows.length) {
+            const empty = el('div', undefined, 'empty');
+            empty.append(el('strong', emptyMessage));
+            empty.append(el('span', 'Aucun résultat pour le moment.'));
+            card.append(empty);
+        }
+        return card;
+    }
+
+    function sectionHeader(title, description, actionText, action) {
+        const header = el('div', undefined, 'section-head');
+        const copy = document.createElement('div');
+        copy.append(el('h2', title), el('p', description));
+        header.append(copy);
+        if (actionText) header.append(button(actionText, action, 'button primary'));
+        return header;
+    }
+
+    async function loadUsers(search = state.userSearch, page = 1) {
+        state.userSearch = search;
+        state.pages.users = page;
+        const params = new URLSearchParams({ per_page: '100', page: String(page) });
+        if (state.userSearch) params.set('search', state.userSearch);
+        if (state.userFilter !== '') params.set('is_active', state.userFilter);
+        const result = await request(`/users?${params}`);
+        state.users = unwrapList(result);
+        renderUsers(result);
+    }
+
+    function pagination(result, section) {
+        if (!result || !result.meta || result.meta.last_page < 2) return null;
+        const footer = el('div', undefined, 'footer');
+        const page = result.meta.current_page;
+        footer.append(
+            button('← Précédent', `page:${page - 1}`, 'button small'),
+            el('span', `Page ${page} sur ${result.meta.last_page} · ${result.meta.total} résultat(s)`),
+            button('Suivant →', `page:${page + 1}`, 'button small')
+        );
+        footer.querySelector('button').disabled = page <= 1;
+        footer.querySelectorAll('button')[1].disabled = page >= result.meta.last_page;
+        footer.dataset.pageSection = section;
+        return footer;
+    }
+
+    function renderUsers(result = null) {
+        content.replaceChildren(sectionHeader('Comptes et accès', 'Créer, modifier et supprimer les comptes utilisateur.', '＋ Nouvel utilisateur', 'create-user'));
+        const toolbar = el('div', undefined, 'toolbar');
+        const search = document.createElement('input');
+        search.className = 'search';
+        search.type = 'search';
+        search.placeholder = 'Rechercher par nom ou adresse e-mail…';
+        search.setAttribute('aria-label', 'Rechercher un utilisateur');
+        search.value = state.userSearch;
+        const searchButton = button('Rechercher', 'search-users');
+        searchButton.addEventListener('click', () => loadUsers(search.value.trim(), 1).catch(() => {}));
+        search.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') loadUsers(search.value.trim(), 1).catch(() => {});
+        });
+        const statusFilter = el('select', undefined, 'search');
+        statusFilter.setAttribute('aria-label', 'Filtrer par statut du compte');
+        [
+            ['', 'Tous les statuts'],
+            ['1', 'Actifs'],
+            ['0', 'Désactivés']
+        ].forEach(([value, label]) => {
+            const option = el('option', label);
+            option.value = value;
+            option.selected = state.userFilter === value;
+            statusFilter.append(option);
+        });
+        statusFilter.addEventListener('change', () => {
+            state.userFilter = statusFilter.value;
+            loadUsers(search.value.trim(), 1).catch(() => {});
+        });
+        toolbar.append(search, searchButton, statusFilter, el('span', `${state.users.length} compte(s) affiché(s)`, 'hint'));
+        const rows = state.users.map((user) => {
+            const roles = Array.isArray(user.roles) ? user.roles.map((role) => role.name).join(', ') : '';
+            const name = document.createElement('div');
+            name.append(el('strong', user.name), el('div', user.email, 'hint'));
+            const status = el('span', user.is_active ? 'Actif' : 'Désactivé', `badge${user.is_active ? ' success' : ''}`);
+            const actions = el('div', undefined, 'row-actions');
+            actions.append(button('Modifier', `edit-user:${user.id}`), button('Supprimer', `delete-user:${user.id}`, 'button small danger'));
+            return [name, status, roles || 'Aucun groupe', String(user.id), actions];
+        });
+        const card = tableCard(['Utilisateur', 'Statut', 'Groupe(s)', 'ID', 'Actions'], rows, 'Aucun utilisateur trouvé');
+        card.prepend(toolbar);
+        const pager = pagination(result, 'users');
+        if (pager) card.append(pager);
+        content.append(card);
+    }
+
+    async function loadGroups(page = 1) {
+        state.pages.groups = page;
+        const result = await request(`/groups?page=${page}`);
+        state.groups = unwrapList(result);
+        renderGroups(result);
+    }
+
+    function renderGroups(result = null) {
+        content.replaceChildren(sectionHeader('Groupes et rôles', 'Gérer les rôles, leurs membres et leurs permissions.', '＋ Nouveau groupe', 'create-group'));
+        const rows = state.groups.map((group) => {
+            const names = Array.isArray(group.permissions) ? group.permissions.map((permission) => permission.name).join(', ') : '';
+            const actions = el('div', undefined, 'row-actions');
+            actions.append(
+                button('Permissions', `group-permissions:${group.id}`),
+                button('Renommer', `edit-group:${group.id}`),
+                button('Supprimer', `delete-group:${group.id}`, 'button small danger')
+            );
+            return [
+                el('strong', group.name),
+                String(group.users_count ?? 0),
+                names || 'Aucune',
+                actions
+            ];
+        });
+        const card = tableCard(['Groupe', 'Membres', 'Permissions', 'Actions'], rows, 'Aucun groupe trouvé');
+        const pager = pagination(result, 'groups');
+        if (pager) card.append(pager);
+        content.append(card);
+    }
+
+    async function loadPermissions(page = 1) {
+        state.pages.permissions = page;
+        const result = await request(`/permissions?page=${page}`);
+        state.permissions = unwrapList(result);
+        renderPermissions(result);
+    }
+
+    function renderPermissions(result = null) {
+        content.replaceChildren(sectionHeader('Permissions', 'Catalogue des permissions utilisables par les groupes.', null, null));
+        const rows = state.permissions.map((permission) => [
+            el('code', permission.name),
+            permission.guard_name,
+            String(permission.id)
+        ]);
+        const card = tableCard(['Permission', 'Guard', 'ID'], rows, 'Aucune permission disponible');
+        const pager = pagination(result, 'permissions');
+        if (pager) card.append(pager);
+        content.append(card);
+    }
+
+    async function loadSettings() {
+        const result = await request('/settings');
+        state.settings = unwrapList(result);
+        renderSettings();
+    }
+
+    function renderSettings() {
+        content.replaceChildren(sectionHeader('Paramètres', 'Modifier les valeurs stockées par le module. Les valeurs sont saisies au format JSON.', '＋ Nouveau paramètre', 'create-setting'));
+        const card = el('div', undefined, 'card');
+        if (!state.settings.length) {
+            const empty = el('div', undefined, 'empty');
+            empty.append(el('strong', 'Aucun paramètre enregistré'), el('span', 'Créez un paramètre pour tester la route de mise à jour.'));
+            card.append(empty);
+        }
+        const grid = el('div', undefined, 'settings-grid');
+        state.settings.forEach((setting) => {
+            const row = el('div', undefined, 'setting-row');
+            const value = el('textarea');
+            value.setAttribute('aria-label', `Valeur de ${setting.key}`);
+            value.value = JSON.stringify(setting.value && Object.prototype.hasOwnProperty.call(setting.value, 'value') ? setting.value.value : setting.value, null, 2);
+            row.append(el('code', setting.key), el('p', setting.description || 'Sans description'), value, button('Enregistrer', `save-setting:${encodeURIComponent(setting.key)}`, 'button small primary'));
+            grid.append(row);
+        });
+        if (state.settings.length) card.append(grid);
+        content.append(card);
+    }
+
+    async function loadSection() {
+        const section = state.section;
+        $('#page-title').textContent = labels[section];
+        $('#breadcrumb').textContent = labels[section];
+        document.querySelectorAll('[data-section]').forEach((item) => item.classList.toggle('active', item.dataset.section === section));
+        content.replaceChildren(el('div', 'Chargement des données…', 'empty'));
+        try {
+            if (section === 'users') await loadUsers();
+            if (section === 'groups') await loadGroups();
+            if (section === 'permissions') await loadPermissions();
+            if (section === 'settings') await loadSettings();
+        } catch {
+            content.replaceChildren();
+        }
+    }
+
+    function field(label, name, value = '', type = 'text', required = false) {
+        const wrapper = el('div', undefined, 'field');
+        const id = `field-${name}`;
+        const caption = el('label', label);
+        caption.htmlFor = id;
+        const input = type === 'select' ? el('select') : type === 'textarea' ? el('textarea') : el('input');
+        input.id = id;
+        input.name = name;
+        if (type !== 'select' && type !== 'textarea') input.type = type;
+        if (value !== undefined && value !== null) input.value = value;
+        if (required) input.required = true;
+        wrapper.append(caption, input);
+        return { wrapper, input };
+    }
+
+    function showEditor(title, description, fields, submitText, onSubmit) {
+        $('#editor-title').textContent = title;
+        $('#editor-description').textContent = description;
+        $('#editor-submit').textContent = submitText;
+        const holder = $('#editor-fields');
+        holder.replaceChildren();
+        fields.forEach((item) => holder.append(item.wrapper || item));
+        $('#editor-form').onsubmit = async (event) => {
+            event.preventDefault();
+            const submit = $('#editor-submit');
+            submit.disabled = true;
+            try {
+                const result = await onSubmit(new FormData(event.currentTarget));
+                if (result === false) return;
+                dialog.close();
+                await loadSection();
+            } catch (error) {
+                setStatus(error.message, 'error');
+            } finally {
+                submit.disabled = false;
+            }
+        };
+        dialog.showModal();
+    }
+
+    function openUserEditor(user = null) {
+        const name = field('Nom complet', 'name', user && user.name || '', 'text', true);
+        const email = field('Adresse e-mail', 'email', user && user.email || '', 'email', true);
+        const password = field(user ? 'Nouveau mot de passe (facultatif)' : 'Mot de passe', 'password', '', 'password', !user);
+        password.input.minLength = 8;
+        const active = field('Statut du compte', 'is_active', '', 'select', true);
+        [
+            ['1', 'Actif'],
+            ['0', 'Désactivé']
+        ].forEach(([value, label]) => {
+            const option = el('option', label);
+            option.value = value;
+            option.selected = user ? String(Number(user.is_active)) === value : value === '1';
+            active.input.append(option);
+        });
+        const group = field('Groupe', 'group_id', '', 'select');
+        const blank = el('option', 'Aucun groupe');
+        blank.value = '';
+        group.input.append(blank);
+        state.groups.forEach((item) => {
+            const option = el('option', item.name);
+            option.value = item.id;
+            if (user && Array.isArray(user.roles) && user.roles.some((role) => String(role.id) === String(item.id))) option.selected = true;
+            group.input.append(option);
+        });
+        showEditor(user ? 'Modifier l’utilisateur' : 'Créer un utilisateur', 'Les champs sont envoyés à l’API Administration.', [name, email, password, active, group], user ? 'Enregistrer' : 'Créer le compte', async (formData) => {
+            const body = Object.fromEntries(formData.entries());
+            if (!body.password) delete body.password;
+            body.group_id = body.group_id || null;
+            if (user && user.is_active && body.is_active === '0'
+                && !window.confirm('Désactiver ce compte révoquera immédiatement tous ses jetons Sanctum. Continuer ?')) {
+                return false;
+            }
+            await request(`/users${user ? `/${user.id}` : ''}`, user ? 'PUT' : 'POST', body);
+        });
+    }
+
+    function openGroupEditor(group = null) {
+        const name = field('Nom du groupe', 'name', group && group.name || '', 'text', true);
+        showEditor(group ? 'Renommer le groupe' : 'Créer un groupe', 'Le groupe utilise le guard configuré dans le module.', [name], group ? 'Enregistrer' : 'Créer le groupe', async (formData) => {
+            await request(`/groups${group ? `/${group.id}` : ''}`, group ? 'PUT' : 'POST', Object.fromEntries(formData.entries()));
+        });
+    }
+
+    function openPermissionEditor(group) {
+        const list = el('div', undefined, 'permission-list');
+        const assigned = new Set((group.permissions || []).map((permission) => String(permission.id)));
+        state.permissions.forEach((permission) => {
+            const label = el('label', undefined, 'permission-option');
+            const checkbox = el('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'permission_ids';
+            checkbox.value = permission.id;
+            checkbox.checked = assigned.has(String(permission.id));
+            label.append(checkbox, el('span', permission.name));
+            list.append(label);
+        });
+        showEditor('Permissions du groupe', `Sélectionnez les permissions de « ${group.name} ».`, [list], 'Enregistrer les permissions', async () => {
+            const permissionIds = [...dialog.querySelectorAll('input[name="permission_ids"]:checked')].map((input) => Number(input.value));
+            await request(`/groups/${group.id}/permissions`, 'PUT', { permission_ids: permissionIds });
+        });
+    }
+
+    function openSettingEditor() {
+        const key = field('Clé du paramètre', 'key', '', 'text', true);
+        const value = field('Valeur JSON', 'value', '""', 'textarea', true);
+        value.input.value = '""';
+        showEditor('Ajouter un paramètre', 'La valeur doit être un JSON valide (par exemple true, 12 ou "texte").', [key, value], 'Enregistrer', async (formData) => {
+            let parsed;
+            try {
+                parsed = JSON.parse(formData.get('value'));
+            } catch {
+                throw new Error('La valeur doit être un JSON valide.');
+            }
+            const settingKey = String(formData.get('key')).trim();
+            if (!settingKey) throw new Error('La clé du paramètre est obligatoire.');
+            await request('/settings', 'PUT', { settings: { [settingKey]: parsed } });
+        });
+    }
+
+    document.querySelectorAll('[data-section]').forEach((item) => {
+        item.addEventListener('click', () => {
+            state.section = item.dataset.section;
+            loadSection();
+        });
+    });
+
+    $('#login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const submit = $('#login-submit');
+        submit.disabled = true;
+        setStatus('Connexion en cours…');
+
+        try {
+            const response = await fetch(`${authApi}/login`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: $('#login-email').value.trim(),
+                    password: $('#login-password').value
+                })
+            });
+            const result = await response.json();
+
+            if (!response.ok) {
+                const message = [result.message, ...Object.values(result.errors || {}).flat()].filter(Boolean).join(' — ');
+                throw new Error(`${response.status} ${response.statusText}${message ? ` : ${message}` : ''}`);
+            }
+
+            $('#token').value = result.data.token;
+            $('#login-password').value = '';
+            $('#auth-feedback').textContent = `Connecté : ${result.data.user.email} · expiration ${new Date(result.data.expires_at).toLocaleString('fr-FR')}`;
+            setTokenState();
+            await loadSection();
+        } catch (error) {
+            setStatus(error.message || 'Échec de la connexion.', 'error');
+        } finally {
+            submit.disabled = false;
+        }
+    });
+
+    $('#logout-button').addEventListener('click', async (event) => {
+        const logout = event.currentTarget;
+        logout.disabled = true;
+
+        try {
+            await request('/logout', 'POST', null, authApi);
+            $('#token').value = '';
+            $('#login-password').value = '';
+            $('#auth-feedback').textContent = 'Déconnecté. Le jeton a été révoqué.';
+            state.users = [];
+            state.groups = [];
+            state.permissions = [];
+            state.settings = [];
+            content.replaceChildren();
+            setTokenState();
+            setStatus('Déconnexion réussie : jeton Sanctum révoqué.', 'ok');
+        } catch {
+            // request() displays the API error in the status area.
+        } finally {
+            logout.disabled = false;
+        }
+    });
+
+    $('#token').addEventListener('input', setTokenState);
+    $('#token').addEventListener('change', () => {
+        $('#auth-feedback').textContent = 'Jeton saisi manuellement.';
+        loadSection();
+    });
+    $('#token').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            loadSection();
+        }
+    });
+
+    content.addEventListener('click', async (event) => {
+        const control = event.target.closest('[data-action]');
+        if (!control) return;
+        const [action, id] = control.dataset.action.split(':', 2);
+        try {
+            if (action === 'create-user' || action === 'edit-user') {
+                if (!state.groups.length) {
+                    const result = await request('/groups');
+                    state.groups = unwrapList(result);
+                }
+                openUserEditor(action === 'edit-user' ? state.users.find((user) => String(user.id) === id) : null);
+            }
+            if (action === 'create-group') openGroupEditor();
+            if (action === 'edit-group') openGroupEditor(state.groups.find((group) => String(group.id) === id));
+            if (action === 'group-permissions') {
+                const [groups, permissions] = await Promise.all([
+                    request('/groups'),
+                    request('/permissions')
+                ]);
+                state.groups = unwrapList(groups);
+                state.permissions = unwrapList(permissions);
+                const group = state.groups.find((item) => String(item.id) === id);
+                if (group) openPermissionEditor(group);
+            }
+            if (action === 'delete-user' || action === 'delete-group') {
+                const resource = action === 'delete-user' ? 'cet utilisateur' : 'ce groupe';
+                if (!window.confirm(`Confirmer la suppression de ${resource} ? Cette action est définitive.`)) return;
+                await request(`/${action === 'delete-user' ? 'users' : 'groups'}/${id}`, 'DELETE');
+                await loadSection();
+            }
+            if (action === 'create-setting') openSettingEditor();
+            if (action === 'page') {
+                const page = Number(id);
+                if (state.section === 'users') await loadUsers(state.userSearch, page);
+                if (state.section === 'groups') await loadGroups(page);
+                if (state.section === 'permissions') await loadPermissions(page);
+            }
+            if (action === 'save-setting') {
+                const key = decodeURIComponent(id);
+                const row = control.closest('.setting-row');
+                let value;
+                try {
+                    value = JSON.parse($('textarea', row).value);
+                } catch {
+                    throw new Error(`La valeur de « ${key} » doit être du JSON valide.`);
+                }
+                await request('/settings', 'PUT', { settings: { [key]: value } });
+                await loadSection();
+            }
+        } catch {
+            // request() displays API and validation errors in the status area.
+        }
+    });
+
+    document.querySelectorAll('[data-close-editor]').forEach((control) => control.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+    });
+    setTokenState();
+</script>
+</body>
+</html>
